@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carta Astral Interactiva</title>
+<script src="astronomy.browser.min.js"></script>
+<style>
+:root{--bg:#0b0d1a;--panel:#151933;--ink:#e8e6f5;--mute:#9a97b8;--acc:#c9a8ff;--line:#2c3160}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#1c1f45,var(--bg) 60%);color:var(--ink);min-height:100vh}
+header{padding:24px;text-align:center}h1{margin:0;font-weight:600;letter-spacing:.5px}header p{color:var(--mute);margin:6px 0 0}
+main{max-width:1200px;margin:auto;padding:0 16px 40px;display:grid;gap:16px;grid-template-columns:320px 1fr}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select,button{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:#0e1128;color:var(--ink);font:inherit}
+button{background:var(--acc);color:#1a1033;font-weight:600;border:0;cursor:pointer;margin-top:14px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#sug{background:#0e1128;border:1px solid var(--line);border-radius:8px;margin-top:2px}#sug div{padding:6px 10px;cursor:pointer;font-size:14px}#sug div:hover{background:var(--line)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{margin:0;width:auto;background:#0e1128;color:var(--ink);border:1px solid var(--line)}.tabs button.on{background:var(--acc);color:#1a1033}
+svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+#info{min-height:1.5em;color:var(--acc);font-size:14px;margin-top:8px}
+.slider{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:13px;color:var(--mute)}.slider input{flex:1}.slider button{width:auto;margin:0;padding:6px 12px}
+#interp details{border-bottom:1px solid var(--line);padding:8px 0}#interp summary{cursor:pointer;font-weight:600}#interp p{margin:6px 0;color:#cfcbe6;line-height:1.5;font-size:14px}#interp h3{font-size:15px;color:var(--acc);margin:16px 0 4px}
+.pan p{line-height:1.55;font-size:14px;color:#cfcbe6}.pan h3{font-size:15px;color:var(--acc);margin:16px 0 4px}
+#sug2{background:#0e1128;border:1px solid var(--line);border-radius:8px;margin-top:2px}#sug2 div{padding:6px 10px;cursor:pointer;font-size:14px}#sug2 div:hover{background:var(--line)}
+.medidor{height:12px;border-radius:6px;background:#0e1128;overflow:hidden;margin:6px 0}.medidor div{height:100%;background:linear-gradient(90deg,#ff6b5b,#f5d76e,#8bd17c)}
+.ev{border-left:3px solid var(--acc);padding:4px 10px;margin:8px 0}.ev small{color:var(--mute)}
+.note{font-size:12px;color:var(--mute);margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>✦ Carta Astral Interactiva</h1><p>Mira dónde estaban los planetas el día y la hora en que naciste</p></header>
+<main>
+<section class="card">
+  <label>Nombre</label><input id="nombre" placeholder="Tu nombre">
+  <label>Fecha de nacimiento</label><input id="fecha" type="date" value="1990-06-15">
+  <label>Hora (local)</label><input id="hora" type="time" value="12:00">
+  <label>Ciudad de nacimiento</label><input id="ciudad" placeholder="Ej: Santiago, Chile" autocomplete="off">
+  <div id="sug"></div>
+  <div class="row"><div><label>Latitud</label><input id="lat" value="-33.4569"></div><div><label>Longitud</label><input id="lon" value="-70.6483"></div></div>
+  <label>Zona horaria</label><input id="tz" value="America/Santiago">
+  <button id="calc">Calcular carta</button>
+  <div id="info"></div>
+  <p class="note">Casas: sistema Placidus (casas iguales sobre el círculo polar). Posiciones calculadas con astronomy-engine (precisión de minutos de arco). Uso recreativo.</p>
+  <h2 style="margin:22px 0 0;font-size:18px;border-top:1px solid var(--line);padding-top:16px">Tus signos en otras culturas</h2>
+  <div id="p-culturas" class="pan"></div>
+</section>
+<section>
+  <div class="card">
+    <div class="tabs"><button data-v="rueda" class="on">Rueda zodiacal</button><button data-v="orbitas">Sistema solar</button></div>
+    <svg id="vis" viewBox="-310 -310 620 620"></svg>
+    <div class="slider"><span>−1 año</span><input id="desp" type="range" min="-365" max="365" value="0"><span>+1 año</span><button id="play">▶</button></div>
+    <div class="note" id="fechaVis"></div>
+  </div>
+  <div class="card" style="margin-top:16px"><table id="tabla"></table></div>
+  <div class="card" style="margin-top:16px"><h2 style="margin:0 0 6px;font-size:18px">Interpretación</h2><div id="interp"></div></div>
+  <div class="card" style="margin-top:16px">
+    <div class="tabs" id="tabs2"><button data-p="semana" class="on">Mensaje semanal</button><button data-p="futuro">Tu futuro (12 meses)</button><button data-p="pareja">Pareja</button></div>
+    <div id="p-semana" class="pan"></div>
+    <div class="pan" id="p-futuro-wrap" hidden><label>Ver el futuro desde</label><select id="anioFut"></select><div id="p-futuro"></div></div>
+    <div id="p-pareja" class="pan" hidden>
+      <p class="note" style="margin-top:0">Datos de la otra persona:</p>
+      <div class="row"><div><label>Nombre</label><input id="nombre2" placeholder="Su nombre"></div><div><label>Fecha</label><input id="fecha2" type="date" value="1992-03-08"></div><div><label>Hora</label><input id="hora2" type="time" value="08:30"></div></div>
+      <label>Ciudad</label><input id="ciudad2" placeholder="Ej: Valparaíso" autocomplete="off"><div id="sug2"></div>
+      <div class="row"><div><label>Latitud</label><input id="lat2" value="-33.0472"></div><div><label>Longitud</label><input id="lon2" value="-71.6127"></div><div><label>Zona horaria</label><input id="tz2" value="America/Santiago"></div></div>
+      <button id="calc2">Ver compatibilidad</button>
+      <div id="sinastria"></div>
+    </div>
+  </div>
+</section>
+</main>
+<script>
+const A = Astronomy;
+const SIGNOS=["Aries","Tauro","Géminis","Cáncer","Leo","Virgo","Libra","Escorpio","Sagitario","Capricornio","Acuario","Piscis"];
+const GLS="♈♉♊♋♌♍♎♏♐♑♒♓";
+const ELEM=["#ff7a6b","#8bd17c","#f5d76e","#6bb7ff"]; // fuego tierra aire agua
+const PL=[["Sun","Sol","☉","#ffd34d"],["Moon","Luna","☽","#e0e0f0"],["Mercury","Mercurio","☿","#b9b4c9"],["Venus","Venus","♀","#ffb3d9"],["Mars","Marte","♂","#ff6b5b"],["Jupiter","Júpiter","♃","#e8b27a"],["Saturn","Saturno","♄","#d9c58f"],["Uranus","Urano","♅","#8fe3e8"],["Neptune","Neptuno","♆","#6f8cff"],["Pluto","Plutón","♇","#b08cff"]];
+const ASP=[[0,"Conjunción","#ffd34d",8],[60,"Sextil","#6bb7ff",5],[90,"Cuadratura","#ff6b5b",7],[120,"Trígono","#8bd17c",7],[180,"Oposición","#ff7a6b",8]];
+const T_PL={Sun:"tu identidad esencial, tu voluntad y lo que te hace brillar",Moon:"tus emociones, tus necesidades íntimas y lo que te da seguridad",Mercury:"tu forma de pensar, aprender y comunicarte",Venus:"cómo amas, qué valoras y qué te parece bello",Mars:"tu energía, tu impulso y tu forma de actuar y defenderte",Jupiter:"dónde creces, tienes suerte y buscas sentido",Saturn:"tus responsabilidades, límites y lecciones de madurez",Uranus:"tu originalidad, tus rupturas y tu deseo de libertad (es generacional)",Neptune:"tu sensibilidad, imaginación y espiritualidad (es generacional)",Pluto:"tu poder de transformación y lo que vives con intensidad (es generacional)"};
+const T_SG=["de forma directa, valiente e impulsiva; te gusta iniciar y liderar","de forma estable, paciente y sensorial; buscas seguridad y disfrute","de forma curiosa, versátil y comunicativa; necesitas variedad","de forma protectora, emotiva y familiar; cuidas y recuerdas","de forma creativa, generosa y expresiva; buscas reconocimiento","de forma analítica, práctica y detallista; quieres ser útil","de forma diplomática, armoniosa y sociable; buscas equilibrio","de forma intensa, profunda y apasionada; vas al fondo de todo","de forma optimista, aventurera y filosófica; buscas horizontes","de forma ambiciosa, disciplinada y responsable; construyes a largo plazo","de forma independiente, innovadora y humanitaria; piensas distinto","de forma sensible, intuitiva y compasiva; te fundes con el entorno"];
+const T_CS=["tu personalidad y cómo te presentas","el dinero, los recursos y la autoestima","la comunicación, el aprendizaje y los hermanos","el hogar, la familia y tus raíces","la creatividad, el romance y el juego","el trabajo diario, la salud y los hábitos","la pareja y las relaciones cercanas","las crisis, la intimidad y los recursos compartidos","los viajes, los estudios superiores y tus creencias","la vocación, la carrera y la imagen pública","las amistades, los grupos y tus proyectos de futuro","el inconsciente, el retiro y la vida espiritual"];
+const T_AS={Conjunción:"se funden y actúan juntos, potenciándose",Sextil:"colaboran con facilidad y abren oportunidades",Cuadratura:"generan tensión que empuja a crecer",Trígono:"fluyen en armonía; es un talento natural",Oposición:"se tironean y piden encontrar un equilibrio"};
+const ELNOM=["Fuego","Tierra","Aire","Agua"],T_EL={Fuego:"entusiasmo y acción",Tierra:"sentido práctico y constancia",Aire:"ideas y relaciones",Agua:"emoción e intuición"};
+function interpretar(c){
+  const casa=p=>casaDe(c,p.lon);
+  const sg=l=>Math.floor(l/30);
+  const [s,l]=c.pos, a=sg(c.asc);
+  const cnt=[0,0,0,0];c.pos.slice(0,7).forEach(p=>cnt[sg(p.lon)%4]++);cnt[a%4]++;
+  const dom=ELNOM[cnt.indexOf(Math.max(...cnt))];
+  let h=`<h3>Tus tres pilares</h3><p><b>Sol en ${SIGNOS[sg(s.lon)]}</b>: expresas tu identidad ${T_SG[sg(s.lon)]}.</p><p><b>Luna en ${SIGNOS[sg(l.lon)]}</b>: vives tus emociones ${T_SG[sg(l.lon)]}.</p><p><b>Ascendente en ${SIGNOS[a]}</b>: los demás te perciben ${T_SG[a]}.</p><p><b>Elemento dominante: ${dom}</b> — en tu carta predomina ${T_EL[dom]}.</p><h3>Planetas</h3>`;
+  h+=c.pos.map(p=>`<details><summary><span style="color:${p.c}">${p.g}︎</span> ${p.n} en ${SIGNOS[sg(p.lon)]}, casa ${casa(p)+1}${p.retro?" ℞":""}</summary><p>${p.n} representa ${T_PL[p.b]}. En ${SIGNOS[sg(p.lon)]} lo vives ${T_SG[sg(p.lon)]}. Al estar en la casa ${casa(p)+1}, esta energía se enfoca en ${T_CS[casa(p)]}.${p.retro?" Al estar retrógrado, su energía se vuelve más interna y reflexiva.":""}</p></details>`).join("");
+  const top=[...c.asps].sort((x,y)=>x.orb-y.orb).slice(0,8);
+  if(top.length)h+=`<h3>Aspectos principales</h3>`+top.map(x=>`<p><b style="color:${x.c}">${c.pos[x.i].n} ${x.n} ${c.pos[x.j].n}</b>: ${T_AS[x.n]}.</p>`).join("");
+  return h+`<p class="note">Textos orientativos de astrología tradicional, con fines recreativos.</p>`;
+}
+// ======= Pareja, futuro y mensaje semanal =======
+let natal=null;
+const sgn=l=>Math.floor(norm(l)/30);
+function aspecto(l1,l2,orbe){let d=Math.abs(norm(l1-l2));if(d>180)d=360-d;for(const [a,n,c] of ASP)if(Math.abs(d-a)<=(orbe??(a?6:8)))return {n,c,orb:Math.abs(d-a)};return null}
+const ARMONICO={Conjunción:1,Sextil:1,Trígono:1,Cuadratura:-1,Oposición:-1};
+// Pares clave de sinastría (orden: planeta de A, planeta de B; se evalúa en ambos sentidos)
+const SIN={
+ "Sun-Moon":["Sol–Luna","el clásico indicador de pareja duradera: uno ilumina y el otro acoge; hay sensación de “hogar”","las necesidades de identidad y de seguridad chocan; piden acuerdos explícitos"],
+ "Moon-Moon":["Luna–Luna","se entienden emocionalmente casi sin hablar; ritmos y costumbres compatibles","reaccionan distinto ante lo emocional; conviene nombrar lo que cada uno necesita"],
+ "Venus-Mars":["Venus–Marte","química y atracción fuertes; deseo y ternura se encuentran","atracción intensa con roces; la pasión puede convertirse en pelea"],
+ "Sun-Sun":["Sol–Sol","objetivos y forma de ser afines; se impulsan","dos voluntades fuertes que compiten; turnarse el protagonismo"],
+ "Venus-Venus":["Venus–Venus","gustos, valores y forma de amar parecidos","distintas formas de demostrar cariño; aprender el lenguaje del otro"],
+ "Mercury-Mercury":["Mercurio–Mercurio","conversan con fluidez y se entienden rápido","malentendidos frecuentes; escuchar antes de responder"],
+ "Sun-Venus":["Sol–Venus","admiración y cariño mutuo; se sienten valorados","afecto presente pero con expectativas distintas"],
+ "Moon-Venus":["Luna–Venus","ternura, cuidado y calidez cotidiana","sensibilidades heridas con facilidad; cuidar el tono"],
+ "Mars-Mars":["Marte–Marte","energía compatible para hacer cosas juntos","competencia y choques de temperamento"],
+ "Venus-Saturn":["Venus–Saturno","compromiso, lealtad y vocación de largo plazo","uno puede sentir frialdad o exigencia del otro"],
+ "Sun-Saturn":["Sol–Saturno","vínculo serio y estable, se dan estructura","uno puede sentirse limitado o juzgado"],
+ "Moon-Saturn":["Luna–Saturno","se sienten seguros y protegidos","distancia emocional; dar espacio a la vulnerabilidad"],
+ "Venus-Jupiter":["Venus–Júpiter","generosidad, alegría y crecimiento compartido","excesos o expectativas infladas"],
+ "Sun-Jupiter":["Sol–Júpiter","se dan optimismo y confianza mutua","promesas que superan lo posible"],
+};
+const KEYS=Object.keys(SIN);
+function sinastria(A,B,nA,nB){
+  const by=(c,b)=>c.pos.find(p=>p.b===b);
+  const hall=[];let score=0;
+  for(const k of KEYS){
+    const [x,y]=k.split("-");
+    const pares=x===y?[[x,y]]:[[x,y],[y,x]];
+    for(const [p1,p2] of pares){
+      const a=aspecto(by(A,p1).lon,by(B,p2).lon);
+      if(!a)continue;
+      const peso=k==="Sun-Moon"||k==="Venus-Mars"||k==="Moon-Moon"?3:k.includes("Saturn")?1.5:2;
+      const signo=a.n==="Conjunción"?(k.includes("Saturn")?0.5:1):ARMONICO[a.n];
+      score+=peso*signo*(1-a.orb/9);
+      const nm=b=>PL.find(q=>q[0]===b)[1];
+      const quien=x===y?"":` (${nm(p1)} de ${nA}, ${nm(p2)} de ${nB})`;
+      hall.push({t:`${SIN[k][0]} en ${a.n}${quien}`,txt:signo>0?SIN[k][1]:SIN[k][2],c:a.c,peso:peso*(1-a.orb/9)});
+    }
+  }
+  // elementos del Sol y la Luna
+  const el=l=>sgn(l)%4, cmp=(a,b)=>a===b?2:(a+b)%2===0?1:-0.5; // fuego-aire y tierra-agua son compatibles (mismo par)
+  score+=cmp(el(A.pos[0].lon),el(B.pos[0].lon))+cmp(el(A.pos[1].lon),el(B.pos[1].lon));
+  const pct=Math.round(Math.max(5,Math.min(98,55+score*4)));
+  hall.sort((a,b)=>b.peso-a.peso);
+  const sA=SIGNOS[sgn(A.pos[0].lon)],sB=SIGNOS[sgn(B.pos[0].lon)];
+  let h=`<h3>${nA} (${sA}) + ${nB} (${sB})</h3><div class="medidor"><div style="width:${pct}%"></div></div><p><b>Afinidad estimada: ${pct}%</b>. ${pct>=75?"Una combinación con mucha facilidad natural.":pct>=55?"Buena base, con algunos puntos que trabajar.":"Una relación que pide más diálogo y acuerdos, pero de las tensiones también se crece."}</p>`;
+  h+=`<p>Elementos: Sol en ${ELNOM[el(A.pos[0].lon)]} y ${ELNOM[el(B.pos[0].lon)]}; Luna en ${ELNOM[el(A.pos[1].lon)]} y ${ELNOM[el(B.pos[1].lon)]}. Fuego y Aire se avivan; Tierra y Agua se nutren; el mismo elemento da entendimiento inmediato.</p>`;
+  h+=`<h3>Contactos clave</h3>`+(hall.length?hall.slice(0,8).map(x=>`<div class="ev" style="border-color:${x.c}"><b>${x.t}</b><br>${x.txt}.</div>`).join(""):"<p>No hay contactos fuertes entre los puntos principales; la relación depende más de la convivencia que de la química astral.</p>");
+  return h+`<p class="note">La sinastría es una tradición interpretativa, no una predicción comprobada. Úsala como conversación, no como veredicto.</p>`;
+}
+
+// Tránsitos de planetas lentos sobre puntos natales en los próximos 12 meses
+const T_TR={
+ Jupiter:{arm:"expansión, oportunidades y confianza en",ten:"ganas de crecer rápido (cuidado con excederte) en"},
+ Saturn:{arm:"consolidación y frutos del esfuerzo en",ten:"pruebas, responsabilidades y decisiones maduras en"},
+ Uranus:{arm:"cambios liberadores y sorpresas positivas en",ten:"rupturas e imprevistos que obligan a reinventar"},
+ Neptune:{arm:"inspiración, sensibilidad y sueños en",ten:"confusión o idealización en"},
+ Pluto:{arm:"transformación profunda y poder personal en",ten:"crisis que transforman"},
+};
+const PUNTO={Sun:"tu identidad y propósito",Moon:"tu mundo emocional y tu hogar",Venus:"el amor y tus finanzas",Mars:"tu energía y tus metas",ASC:"tu imagen y tu forma de empezar cosas",MC:"tu carrera y vocación"};
+function futuro(){
+  const pts=[["Sun",natal.pos[0].lon],["Moon",natal.pos[1].lon],["Venus",natal.pos[3].lon],["Mars",natal.pos[4].lon],["ASC",natal.asc],["MC",natal.mc]];
+  const anio=+$("anioFut").value,ahora=new Date();
+  const hoy=anio===ahora.getFullYear()?ahora:new Date(anio,0,1,12),ev=[],abiertos={};
+  for(let d=0;d<=365;d+=2){
+    const t=new Date(hoy.getTime()+d*864e5);
+    for(const tb of Object.keys(T_TR)){
+      const lon=A.Ecliptic(A.GeoVector(tb,t,true)).elon;
+      for(const [pn,pl] of pts){
+        const a=aspecto(lon,pl,1.5),k=tb+pn;
+        if(a&&a.n!=="Sextil"){if(!abiertos[k])abiertos[k]={tb,pn,n:a.n,c:a.c,ini:t,fin:t,min:a.orb,pico:t};const o=abiertos[k];o.fin=t;if(a.orb<o.min){o.min=a.orb;o.pico=t}}
+        else if(abiertos[k]){ev.push(abiertos[k]);delete abiertos[k]}
+      }
+    }
+  }
+  ev.push(...Object.values(abiertos));ev.sort((a,b)=>a.ini-b.ini);
+  const f=d=>d.toLocaleDateString("es",{day:"numeric",month:"short",year:"numeric"});
+  const nom=b=>PL.find(p=>p[0]===b)[1];
+  let h=`<p>Los planetas lentos marcan los grandes temas del año. Estos son los tránsitos de Júpiter, Saturno, Urano, Neptuno y Plutón que tocan tus puntos más personales (Sol, Luna, Venus, Marte, Ascendente y Medio Cielo) entre el ${f(hoy)} y el ${f(new Date(hoy.getTime()+365*864e5))}.</p>`;
+  const sat=natal.pos[6].lon,satHoy=A.Ecliptic(A.GeoVector("Saturn",hoy,true)).elon;
+  const edad=(hoy-natal.date)/3.156e10;
+  if(edad>27&&edad<31||edad>56&&edad<60)h+=`<div class="ev"><b>Estás en tu Retorno de Saturno</b><br>Una etapa de balance vital (alrededor de los ${edad<40?"29":"58"} años): lo que no tiene bases sólidas se cae y lo que construiste con esfuerzo se afirma.</div>`;
+  h+=ev.length?ev.map(e=>{const arm=ARMONICO[e.n]>0||(e.n==="Conjunción"&&e.tb==="Jupiter");return `<div class="ev" style="border-color:${e.c}"><b>${nom(e.tb)} ${e.n} ${e.pn==="ASC"?"Ascendente":e.pn==="MC"?"Medio Cielo":"tu "+nom(e.pn)}</b> <small>${f(e.ini)} → ${f(e.fin)} · más fuerte cerca del ${f(e.pico)}</small><br>Período de ${(arm?T_TR[e.tb].arm:T_TR[e.tb].ten)} ${PUNTO[e.pn]}.</div>`}).join(""):"<p>Un año sin tránsitos lentos fuertes sobre tus puntos personales: buen momento para avanzar a tu ritmo.</p>";
+  $("p-futuro").innerHTML=h+`<p class="note">Orbe de 1,5°. Los tránsitos retrógrados pueden repetirse hasta tres veces; por eso un mismo tránsito puede aparecer en varios períodos.</p>`;
+}
+
+// Mensaje semanal: tránsitos rápidos de esta semana sobre la carta natal
+const AREA=["tu imagen personal y nuevos comienzos","tu dinero y lo que valoras","conversaciones, trámites y aprendizaje","tu casa y tu familia","el amor, el juego y la creatividad","tu rutina, trabajo y salud","tu pareja y tus socios","lo compartido y lo íntimo","viajes, estudios y nuevas ideas","tu carrera y tus metas públicas","tus amistades y proyectos de grupo","el descanso y tu mundo interior"];
+const CONSEJO={Conjunción:"enfócate en ello",Sextil:"aprovecha las puertas que se abren",Trígono:"fluye, todo cuesta menos",Cuadratura:"ten paciencia y no fuerces",Oposición:"busca el punto medio con los demás"};
+function semanal(){
+  const hoy=new Date(),lunes=new Date(hoy);lunes.setDate(hoy.getDate()-((hoy.getDay()+6)%7));lunes.setHours(12,0,0,0);
+  const dom=new Date(lunes.getTime()+6*864e5),mid=new Date(lunes.getTime()+3*864e5);
+  const lonDe=(b,t)=>A.Ecliptic(A.GeoVector(b,t,true)).elon;
+  const sol=lonDe("Sun",mid),casaSol=casaDe(natal,sol);
+  const lunas=[0,2,4,6].map(i=>SIGNOS[sgn(lonDe("Moon",new Date(lunes.getTime()+i*864e5)))]);
+  const merc1=lonDe("Mercury",mid),merc2=lonDe("Mercury",new Date(mid.getTime()+864e5)),mRetro=norm(merc2-merc1+180)-180<0;
+  const fases=[];for(let i=0;i<7;i++){const t=new Date(lunes.getTime()+i*864e5),ph=A.MoonPhase(t),ph2=A.MoonPhase(new Date(t.getTime()+864e5));for(const [ang,n] of [[0,"Luna nueva"],[90,"Cuarto creciente"],[180,"Luna llena"],[270,"Cuarto menguante"]])if(norm(ph2-ang)<norm(ph-ang)&&norm(ph-ang)>300)fases.push(`${n} el ${t.toLocaleDateString("es",{weekday:"long"})}`)}
+  const tr=[];
+  for(const b of ["Sun","Mercury","Venus","Mars"])for(const p of [natal.pos[0],natal.pos[1],natal.pos[3],natal.pos[4]]){const a=aspecto(lonDe(b,mid),p.lon,2.5);if(a&&a.n!=="Sextil"||a&&a.orb<1.5)tr.push({b,p,a})}
+  const nom=b=>PL.find(x=>x[0]===b)[1];
+  const nombre=$("nombre").value||"";
+  const tono=tr.reduce((s,x)=>s+(ARMONICO[x.a.n]||0.5),0);
+  let h=`<h3>Semana del ${lunes.toLocaleDateString("es",{day:"numeric",month:"long"})} al ${dom.toLocaleDateString("es",{day:"numeric",month:"long"})}</h3>`;
+  h+=`<p>${nombre?nombre+", e":"E"}sta semana el Sol recorre tu casa ${casaSol+1}, así que la energía se concentra en <b>${AREA[casaSol]}</b>. ${tono>1?"El clima general es favorable: buen momento para tomar la iniciativa.":tono<-1?"Es una semana con algo de fricción: avanza paso a paso y cuida tu energía.":"Es una semana de ritmo parejo, ideal para ordenar y avanzar sin apuro."}</p>`;
+  h+=tr.map(x=>`<div class="ev" style="border-color:${x.a.c}"><b>${nom(x.b)} en ${x.a.n} con tu ${x.p.n} natal</b><br>${T_PL[x.b].charAt(0).toUpperCase()+T_PL[x.b].slice(1)} se activa en relación con ${T_PL[x.p.b]}: ${CONSEJO[x.a.n]}.</div>`).join("");
+  h+=`<p><b>La Luna</b> pasa por ${[...new Set(lunas)].join(", ")}${fases.length?"; "+fases.join(", "):""}. ${mRetro?"<b>Mercurio está retrógrado</b>: revisa bien mensajes, contratos y planes antes de cerrarlos.":""}</p>`;
+  $("p-semana").innerHTML=h+`<p class="note">Mensaje generado a partir de los tránsitos reales de esta semana sobre tu carta. Vuelve cada lunes: cambia solo.</p>`;
+}
+document.querySelectorAll("#tabs2 button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#tabs2 button").forEach(x=>x.classList.remove("on"));b.classList.add("on");document.querySelectorAll(".pan").forEach(p=>p.hidden=p.id!=="p-"+b.dataset.p&&p.id!=="p-"+b.dataset.p+"-wrap")});let vista="rueda", base=null, carta=null, timer=null;
+const $=id=>document.getElementById(id);
+const norm=x=>((x%360)+360)%360, rad=d=>d*Math.PI/180;
+const fmt=l=>{const s=Math.floor(l/30),d=l%30;return `${Math.floor(d)}°${String(Math.floor((d%1)*60)).padStart(2,"0")}′ ${SIGNOS[s]}`};
+
+// Hora local + zona IANA -> UTC
+function aUTC(y,m,d,h,mi,tz){
+  let t=Date.UTC(y,m-1,d,h,mi);
+  for(let i=0;i<3;i++){
+    const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:tz,hourCycle:"h23",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric"}).formatToParts(new Date(t)).map(x=>[x.type,+x.value]));
+    const local=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute);
+    t+=Date.UTC(y,m-1,d,h,mi)-local;
+  }
+  return new Date(t);
+}
+
+// Cúspides Placidus por iteración (ramc, eps, phi en radianes; asc, mc en grados)
+function placidus(ramc,eps,phi,asc,mc){
+  const D=180/Math.PI;
+  const raALon=ra=>norm(Math.atan2(Math.sin(ra),Math.cos(ra)*Math.cos(eps))*D);
+  const cusp=(f,arriba)=>{
+    let lam=raALon(ramc+(arriba?f:Math.PI-f));
+    for(let k=0;k<30;k++){
+      const dec=Math.asin(Math.sin(eps)*Math.sin(rad(lam)));
+      const x=Math.tan(phi)*Math.tan(dec);if(Math.abs(x)>=1)return null;
+      const ad=Math.asin(x);
+      const ra=arriba?ramc+f*(Math.PI/2+ad):ramc+Math.PI-f*(Math.PI/2-ad);
+      lam=raALon(ra);
+    }
+    return lam;
+  };
+  const c11=cusp(1/3,true),c12=cusp(2/3,true),c2=cusp(2/3,false),c3=cusp(1/3,false);
+  if(Math.abs(phi*D)>66||[c11,c12,c2,c3].includes(null)){const r=[...Array(12)].map((_,i)=>norm(asc+i*30));r.placidus=false;return r}
+  const r=[asc,c2,c3,norm(mc+180),norm(c11+180),norm(c12+180),norm(asc+180),norm(c2+180),norm(c3+180),mc,c11,c12];
+  r.placidus=true;return r;
+}
+function casaDe(c,lon){for(let i=0;i<12;i++){const a=c.cusps[i],b=c.cusps[(i+1)%12];if(norm(lon-a)<norm(b-a))return i}return 0}
+function calcular(date,lat,lon){
+  const pos=PL.map(([b,n,g,c])=>{
+    const v=A.GeoVector(b,date,true), e=A.Ecliptic(v);
+    const v2=A.GeoVector(b,new Date(date.getTime()+864e5),true), e2=A.Ecliptic(v2);
+    const retro=b!=="Sun"&&b!=="Moon"&&norm(e2.elon-e.elon+180)-180<0;
+    let helio=null; if(b!=="Moon"&&b!=="Sun"){const h=A.HelioVector(b,date);helio=[h.x,h.y]}
+    return {b,n,g,c,lon:e.elon,retro,helio};
+  });
+  const eps=rad(23.4393), ramc=rad(norm(A.SiderealTime(date)*15+lon)), phi=rad(lat);
+  const asc=norm(Math.atan2(Math.cos(ramc),-(Math.sin(ramc)*Math.cos(eps)+Math.tan(phi)*Math.sin(eps)))*180/Math.PI);
+  const mc=norm(Math.atan2(Math.sin(ramc),Math.cos(ramc)*Math.cos(eps))*180/Math.PI);
+  const asps=[];
+  for(let i=0;i<pos.length;i++)for(let j=i+1;j<pos.length;j++){
+    let d=Math.abs(pos[i].lon-pos[j].lon);if(d>180)d=360-d;
+    for(const [a,n,c,orb] of ASP) if(Math.abs(d-a)<=orb) asps.push({i,j,n,c,orb:Math.abs(d-a)});
+  }
+  const e=A.HelioVector("Earth",date);
+  const cusps=placidus(ramc,eps,phi,asc,mc);
+  return {date,pos,asc,mc,asps,tierra:[e.x,e.y],cusps,sistema:cusps.placidus?"Placidus":"casas iguales (Placidus no funciona sobre el círculo polar)"};
+}
+
+function svgEl(tag,attrs,txt){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(txt!=null)e.textContent=txt;return e}
+
+function dibujarRueda(c){
+  const s=$("vis");s.innerHTML="";
+  const ang=l=>rad(180+(l-c.asc)); // ASC a la izquierda
+  const P=(l,r)=>[r*Math.cos(ang(l)),-r*Math.sin(ang(l))];
+  s.append(svgEl("circle",{r:280,fill:"#0e1128",stroke:"#2c3160"}));
+  for(let i=0;i<12;i++){
+    const a0=i*30,[x1,y1]=P(a0,280),[x2,y2]=P(a0+30,280),[x3,y3]=P(a0+30,235),[x4,y4]=P(a0,235);
+    s.append(svgEl("path",{d:`M${x1},${y1}A280,280 0 0 0 ${x2},${y2}L${x3},${y3}A235,235 0 0 1 ${x4},${y4}Z`,fill:ELEM[i%4],"fill-opacity":.18,stroke:"#2c3160"}));
+    const [tx,ty]=P(a0+15,257);s.append(svgEl("text",{x:tx,y:ty,"text-anchor":"middle","dominant-baseline":"central",fill:ELEM[i%4],"font-size":20},GLS[i]+"\uFE0E"));
+  }
+  s.append(svgEl("circle",{r:235,fill:"none",stroke:"#2c3160"}));
+  s.append(svgEl("circle",{r:120,fill:"#0b0d1a",stroke:"#2c3160"}));
+  for(let h=0;h<12;h++){
+    const l=c.cusps[h],[x1,y1]=P(l,120),[x2,y2]=P(l,235);
+    s.append(svgEl("line",{x1,y1,x2,y2,stroke:h%3==0?"#c9a8ff":"#2c3160","stroke-width":h%3==0?2:1}));
+    const [tx,ty]=P(l+norm(c.cusps[(h+1)%12]-l)/2,130);s.append(svgEl("text",{x:tx,y:ty,"text-anchor":"middle","dominant-baseline":"central",fill:"#5d5a85","font-size":11},h+1));
+  }
+  const [ax,ay]=P(c.asc,292);s.append(svgEl("text",{x:ax-8,y:ay,"text-anchor":"end","dominant-baseline":"central",fill:"#c9a8ff","font-size":12},"ASC"));
+  const [mx,my]=P(c.mc,292);s.append(svgEl("text",{x:mx,y:my-6,"text-anchor":"middle",fill:"#c9a8ff","font-size":12},"MC"));
+  for(const a of c.asps){
+    const [x1,y1]=P(c.pos[a.i].lon,118),[x2,y2]=P(c.pos[a.j].lon,118);
+    if(a.n==="Conjunción")continue;
+    const ln=svgEl("line",{x1,y1,x2,y2,stroke:a.c,"stroke-opacity":.7,"stroke-width":1.4});
+    ln.style.cursor="pointer";ln.onmouseenter=()=>$("info").textContent=`${c.pos[a.i].n} ${a.n} ${c.pos[a.j].n} (orbe ${a.orb.toFixed(1)}°)`;
+    s.append(ln);
+  }
+  // evitar solapamiento
+  const ord=[...c.pos].sort((a,b)=>a.lon-b.lon);const disp=new Map();let prev=-99;
+  ord.forEach(p=>{let d=p.lon;if(d-prev<7)d=prev+7;disp.set(p.b,d);prev=d});
+  for(const p of c.pos){
+    const [x0,y0]=P(p.lon,235),[x1,y1]=P(disp.get(p.b),200);
+    s.append(svgEl("line",{x1:x0,y1:y0,x2:x1,y2:y1,stroke:p.c,"stroke-opacity":.5}));
+    const g=svgEl("g",{});g.style.cursor="pointer";
+    g.append(svgEl("circle",{cx:x1,cy:y1,r:14,fill:"#151933",stroke:p.c}));
+    g.append(svgEl("text",{x:x1,y:y1,"text-anchor":"middle","dominant-baseline":"central",fill:p.c,"font-size":17},p.g+"\uFE0E"));
+    g.onmouseenter=()=>$("info").textContent=`${p.n}: ${fmt(p.lon)}${p.retro?" (retrógrado)":""} · Casa ${casaDe(c,p.lon)+1}`;
+    s.append(g);
+  }
+}
+
+function dibujarOrbitas(c){
+  const s=$("vis");s.innerHTML="";
+  const esc=r=>Math.sqrt(r)*42; // escala raíz para que quepan Plutón y Mercurio
+  s.append(svgEl("circle",{r:10,fill:"#ffd34d"}));
+  const tierra=c.tierra,items=c.pos.filter(p=>p.helio).concat([{n:"Tierra",g:"⊕",c:"#4fa3ff",helio:tierra}]);
+  for(const p of items){
+    const r=Math.hypot(...p.helio),R=esc(r),th=Math.atan2(p.helio[1],p.helio[0]);
+    s.append(svgEl("circle",{r:R,fill:"none",stroke:"#2c3160","stroke-dasharray":"2 4"}));
+    const x=R*Math.cos(th),y=-R*Math.sin(th);
+    const g=svgEl("g",{});g.style.cursor="pointer";
+    g.append(svgEl("circle",{cx:x,cy:y,r:9,fill:p.c}));
+    g.append(svgEl("text",{x,y:y-14,"text-anchor":"middle",fill:p.c,"font-size":13},p.g));
+    g.onmouseenter=()=>$("info").textContent=`${p.n}: ${r.toFixed(2)} UA del Sol`;
+    s.append(g);
+  }
+  // línea de visión Tierra→Sol (el signo solar)
+  const R=esc(Math.hypot(...tierra)),th=Math.atan2(tierra[1],tierra[0]);
+  s.append(svgEl("line",{x1:R*Math.cos(th),y1:-R*Math.sin(th),x2:0,y2:0,stroke:"#ffd34d","stroke-dasharray":"4 3","stroke-opacity":.6}));
+  s.append(svgEl("text",{x:-290,y:285,fill:"#5d5a85","font-size":11},"Vista desde arriba del plano de la eclíptica · distancias en escala raíz"));
+}
+
+function render(){
+  if(!base)return;
+  const d=new Date(base.date.getTime()+$("desp").value*864e5);
+  carta=calcular(d,base.lat,base.lon);
+  $("fechaVis").textContent=`Mostrando: ${d.toLocaleString("es",{timeZone:base.tz,dateStyle:"long",timeStyle:"short"})}${$("desp").value!=0?" (desplazado)":" — tu nacimiento"}`;
+  vista==="rueda"?dibujarRueda(carta):dibujarOrbitas(carta);
+  $("tabla").innerHTML=`<tr><th></th><th>Planeta</th><th>Posición</th><th>Casa</th></tr>`+
+    carta.pos.map(p=>`<tr><td style="color:${p.c};font-size:18px">${p.g}</td><td>${p.n}${p.retro?" ℞":""}</td><td>${fmt(p.lon)}</td><td>${casaDe(carta,p.lon)+1}</td></tr>`).join("")+
+    `<tr><td>AC</td><td>Ascendente</td><td>${fmt(carta.asc)}</td><td>1</td></tr><tr><td>MC</td><td>Medio Cielo</td><td>${fmt(carta.mc)}</td><td>—</td></tr>`;
+}
+
+$("calc").onclick=()=>{
+  const [y,m,d]=$("fecha").value.split("-").map(Number),[h,mi]=$("hora").value.split(":").map(Number);
+  const tz=$("tz").value.trim(),lat=+$("lat").value,lon=+$("lon").value;
+  try{base={date:aUTC(y,m,d,h,mi,tz),lat,lon,tz}}catch(e){$("info").textContent="Zona horaria inválida";return}
+  $("desp").value=0;render();
+  $("interp").innerHTML=interpretar(carta);
+  natal=carta;semanal();futuro();culturas(y,m,d,h,mi);$("sinastria").innerHTML="";
+  const sol=carta.pos[0],luna=carta.pos[1];
+  $("info").textContent=`${$("nombre").value||"Tu carta"}: Sol en ${SIGNOS[Math.floor(sol.lon/30)]}, Luna en ${SIGNOS[Math.floor(luna.lon/30)]}, Ascendente ${SIGNOS[Math.floor(carta.asc/30)]}`;
+};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");vista=b.dataset.v;render()});
+$("desp").oninput=render;
+$("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="▶";return}
+  $("play").textContent="⏸";timer=setInterval(()=>{const s=$("desp");s.value=+s.value>=365?-365:+s.value+2;render()},50)};
+
+let tSug;
+$("ciudad").oninput=()=>{clearTimeout(tSug);const q=$("ciudad").value.trim();if(q.length<3){$("sug").innerHTML="";return}
+  tSug=setTimeout(async()=>{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.split(",")[0])}&count=6&language=es`).then(r=>r.json()).catch(()=>({}));
+    $("sug").innerHTML="";(r.results||[]).forEach(c=>{const d=document.createElement("div");d.textContent=`${c.name}, ${c.admin1||""} ${c.country||""}`;
+      d.onclick=()=>{$("ciudad").value=d.textContent;$("lat").value=c.latitude;$("lon").value=c.longitude;$("tz").value=c.timezone;$("sug").innerHTML=""};$("sug").append(d)});
+  },300)};
+let tSug2;
+$("ciudad2").oninput=()=>{clearTimeout(tSug2);const q=$("ciudad2").value.trim();if(q.length<3){$("sug2").innerHTML="";return}
+  tSug2=setTimeout(async()=>{
+    const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q.split(",")[0])}&count=6&language=es`).then(r=>r.json()).catch(()=>({}));
+    $("sug2").innerHTML="";(r.results||[]).forEach(c=>{const d=document.createElement("div");d.textContent=`${c.name}, ${c.admin1||""} ${c.country||""}`;
+      d.onclick=()=>{$("ciudad2").value=d.textContent;$("lat2").value=c.latitude;$("lon2").value=c.longitude;$("tz2").value=c.timezone;$("sug2").innerHTML=""};$("sug2").append(d)});
+  },300)};
+$("calc2").onclick=()=>{
+  if(!natal)return;
+  const [y,m,d]=$("fecha2").value.split("-").map(Number),[h,mi]=$("hora2").value.split(":").map(Number);
+  let B;try{B=calcular(aUTC(y,m,d,h,mi,$("tz2").value.trim()),+$("lat2").value,+$("lon2").value)}catch(e){$("sinastria").textContent="Zona horaria inválida";return}
+  $("sinastria").innerHTML=sinastria(natal,B,$("nombre").value||"Persona 1",$("nombre2").value||"Persona 2");
+};
+// ======= Otras culturas =======
+const CH_ANI=[["Rata","astuta, sociable y con recursos"],["Buey","paciente, constante y confiable"],["Tigre","valiente, apasionado e independiente"],["Conejo","amable, diplomático y sensible"],["Dragón","carismático, ambicioso y con suerte"],["Serpiente","intuitiva, sabia y reservada"],["Caballo","libre, enérgico y entusiasta"],["Cabra","creativa, tranquila y compasiva"],["Mono","ingenioso, curioso y divertido"],["Gallo","trabajador, directo y observador"],["Perro","leal, honesto y protector"],["Cerdo","generoso, sincero y disfrutador"]];
+const CH_EL=[["Madera","crecimiento y cooperación"],["Fuego","pasión y liderazgo"],["Tierra","estabilidad y sentido práctico"],["Metal","determinación y disciplina"],["Agua","intuición y adaptabilidad"]];
+const NAK=["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+const NAK_T=["rapidez e iniciativa sanadora","fuerza para sostener y transformar","agudeza y espíritu purificador","belleza, fertilidad y encanto","curiosidad y búsqueda","intensidad emocional y renovación","regreso a la luz, optimismo","nutrición y cuidado (el más auspicioso)","perspicacia y magnetismo","linaje, honor y tradición","placer, descanso y creatividad","generosidad y alianzas","habilidad manual e ingenio","creación y estética","independencia, como el viento","determinación hacia una meta","amistad y devoción","responsabilidad y protección","búsqueda de la raíz de las cosas","entusiasmo invencible","victoria duradera e integridad","escucha y aprendizaje","prosperidad y ritmo","sanación y misterio","idealismo intenso","sabiduría profunda y calma","guía, compasión y viajes seguros"];
+const RASI=["Mesha","Vrishabha","Mithuna","Karka","Simha","Kanya","Tula","Vrishchika","Dhanu","Makara","Kumbha","Meena"];
+const MAYA=[["Imox","el agua y la intuición; mente soñadora"],["Iq'","el viento; comunicación y cambio"],["Aq'ab'al","el amanecer; nuevos comienzos"],["K'at","la red; reunir y resolver enredos"],["Kan","la serpiente emplumada; energía y sabiduría"],["Kame","la muerte y renacimiento; conexión con los ancestros"],["Kej","el venado; fuerza, liderazgo y naturaleza"],["Q'anil","la semilla; fertilidad y abundancia"],["Toj","la ofrenda; gratitud y equilibrio"],["Tz'i'","el perro; lealtad y justicia"],["B'atz'","el hilo del tiempo; arte y creatividad"],["E","el camino; viajes y destino"],["Aj","la caña; hogar, familia y comunidad"],["I'x","el jaguar; poder femenino y la Tierra"],["Tz'ikin","el pájaro; visión y buena fortuna"],["Ajmaq","el perdón; aprendizaje de los errores"],["No'j","la sabiduría; ideas y conocimiento"],["Tijax","el pedernal; cortar lo que daña, sanar"],["Kawoq","la tormenta; comunidad y transformación"],["Ajpu","el sol; el guerrero luminoso"]];
+const AZT=["Cipactli","Ehécatl","Calli","Cuetzpalin","Cóatl","Miquiztli","Mázatl","Tochtli","Atl","Itzcuintli","Ozomatli","Malinalli","Ácatl","Océlotl","Cuauhtli","Cozcacuauhtli","Ollin","Técpatl","Quiáhuitl","Xóchitl"];
+const CELTA=[[1,21,"Serbal","sensible, visionario y protector"],[2,18,"Fresno","imaginativo e intuitivo"],[3,18,"Aliso","seguro, valiente y pionero"],[4,15,"Sauce","melancólico, paciente y lunar"],[5,13,"Espino","activo y lleno de contrastes"],[6,10,"Roble","fuerte, noble y protector"],[7,8,"Acebo","líder, competitivo y noble"],[8,5,"Avellano","sabio, analítico y eficiente"],[9,2,"Vid","refinado, sensible y equilibrado"],[9,30,"Hiedra","resiliente, leal y sociable"],[10,28,"Junco","profundo, buscador de verdades"],[11,25,"Saúco","libre, aventurero y renovador"],[12,24,"Abedul","ambicioso, motivado y pionero"]];
+function culturas(y,m,d,h,mi){
+  const nac=base.date;
+  // Año nuevo chino: segunda luna nueva tras el solsticio de diciembre (hora de China, UTC+8)
+  const lny=yy=>{const sol=A.Seasons(yy-1).dec_solstice;const n1=A.SearchMoonPhase(0,sol,40);const n2=A.SearchMoonPhase(0,n1.AddDays(1),40);const t=new Date(n2.date.getTime()+8*36e5);return Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate())-8*36e5};
+  let cy=y;if(nac.getTime()<lny(y))cy=y-1;
+  const ani=CH_ANI[norm(cy-4)%12],el=CH_EL[Math.floor(norm(cy-4)%10/2)],yang=(cy-4)%2===0?"Yang":"Yin";
+  const hAni=CH_ANI[Math.floor((h+1)/2)%12];
+  // Védica (sideral, ayanamsa Lahiri aproximada)
+  const ay=23.853+(nac.getFullYear()+(nac.getMonth()/12)-2000)*50.27/3600;
+  const sid=l=>norm(l-ay);
+  const luna=sid(natal.pos[1].lon),ni=Math.floor(luna/(360/27)),pada=Math.floor((luna%(360/27))/(360/108))+1;
+  // Tzolk'in (correlación GMT 584283)
+  const jdn=Math.floor(Date.UTC(y,m-1,d)/864e5+2440588);
+  const k=jdn-584283,num=norm(k+3)%13+1,si=norm(k+19)%20;
+  // Árbol celta
+  let arb=CELTA[CELTA.length-1];for(const c of CELTA)if(m>c[0]||(m===c[0]&&d>=c[1]))arb=c;
+  if(m===1&&d<21)arb=CELTA[12];
+  $("p-culturas").innerHTML=`
+  <h3>🐉 Horóscopo chino</h3>
+  <p><b>${ani[0]} de ${el[0]} (${yang})</b>${cy!==y?` — naciste antes del Año Nuevo chino, así que te corresponde el año ${cy}`:""}. El ${ani[0]} es ${ani[1]}; el elemento ${el[0]} aporta ${el[1]}.</p>
+  <p><b>Animal de la hora: ${hAni[0]}</b> (tu “animal secreto”, según la hora local de nacimiento): en lo íntimo eres ${hAni[1]}.</p>
+  <h3>🕉️ Astrología védica (Jyotish)</h3>
+  <p>Usa el zodiaco sideral (las estrellas reales), corrido ${ay.toFixed(1)}° respecto del occidental. Por eso muchas personas “cambian de signo”.</p>
+  <p><b>Sol en ${RASI[sgn(sid(natal.pos[0].lon))]}</b> (${SIGNOS[sgn(sid(natal.pos[0].lon))]}), <b>Luna en ${RASI[sgn(luna)]}</b> (${SIGNOS[sgn(luna)]}), <b>Lagna (ascendente) en ${RASI[sgn(sid(natal.asc))]}</b> (${SIGNOS[sgn(sid(natal.asc))]}). En la tradición védica, el signo de la Luna pesa más que el del Sol.</p>
+  <p><b>Nakshatra de nacimiento: ${NAK[ni]}</b>, pada ${pada}. Es la “mansión lunar” donde estaba la Luna (una de 27): habla de ${NAK_T[ni]}.</p>
+  <h3>🌽 Calendario maya (Tzolk'in)</h3>
+  <p><b>Tu nawal: ${num} ${MAYA[si][0]}</b>. Representa ${MAYA[si][1]}. El número ${num} (de 1 a 13) indica la intensidad: ${num<=4?"energía suave, de inicio":num<=9?"energía equilibrada":"energía fuerte, de gran intensidad"}.</p>
+  <p>En el calendario azteca (tonalpohualli), que comparte el mismo ciclo de 260 días, tu día es <b>${num} ${AZT[si]}</b>.</p>
+  <h3>🌳 Horóscopo celta de los árboles</h3>
+  <p><b>${arb[2]}</b>: ${arb[3]}.</p>
+  <p class="note">Cálculos: Año Nuevo chino por luna nueva astronómica; ayanamsa Lahiri aproximada (±0,1°); correlación maya GMT 584283 (la usada por los guías espirituales mayas de Guatemala; otros académicos prefieren 584285, que corre el día en 2). El horóscopo celta de árboles es una creación moderna (siglo XX), no un calendario druida histórico.</p>`;
+}
+// Reemplaza los selectores nativos de fecha/hora por listas fáciles de usar
+const MESES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function mkSel(vals,lbl,v){const s=document.createElement("select");vals.forEach((x,i)=>{const o=document.createElement("option");o.value=x;o.textContent=lbl?lbl(x,i):x;s.append(o)});s.value=v;return s}
+const pad=n=>String(n).padStart(2,"0"),rango=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+document.querySelectorAll('input[type=date],input[type=time]').forEach(inp=>{
+  const box=document.createElement("div");box.className="row";
+  const fire=()=>inp.dispatchEvent(new Event("change"));
+  if(inp.type==="date"){
+    const [y,m,d]=inp.value.split("-").map(Number);
+    const sd=mkSel(rango(1,31),null,d),sm=mkSel(rango(1,12),(x)=>MESES[x-1],m),sy=mkSel(rango(1900,new Date().getFullYear()).reverse(),null,y);
+    const sync=()=>{const max=new Date(+sy.value,+sm.value,0).getDate();if(+sd.value>max)sd.value=max;inp.value=`${sy.value}-${pad(sm.value)}-${pad(sd.value)}`;fire()};
+    [sd,sm,sy].forEach(s=>{s.onchange=sync;box.append(s)});
+  }else{
+    const [h,mi]=inp.value.split(":").map(Number);
+    const sh=mkSel(rango(0,23),x=>pad(x)+" h",h),smi=mkSel(rango(0,59),x=>pad(x)+" min",mi);
+    const sync=()=>{inp.value=`${pad(sh.value)}:${pad(smi.value)}`;fire()};
+    [sh,smi].forEach(s=>{s.onchange=sync;box.append(s)});
+  }
+  inp.type="hidden";inp.after(box);
+});
+{const y=new Date().getFullYear();for(let i=0;i<=10;i++){const o=document.createElement("option");o.value=y+i;o.textContent=i?`1 de enero de ${y+i}`:"hoy";$("anioFut").append(o)}}
+$("anioFut").onchange=()=>natal&&futuro();
+let tAuto;
+["nombre","fecha","hora","lat","lon","tz"].forEach(id=>$(id).addEventListener("change",()=>{clearTimeout(tAuto);tAuto=setTimeout(()=>$("calc").click(),200)}));
+$("sug").addEventListener("click",()=>setTimeout(()=>$("calc").click(),50));
+$("calc").click();
+</script>
+</body>
+</html>
