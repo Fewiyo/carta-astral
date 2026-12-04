@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Carta Astral Interactiva</title>
 <script src="astronomy.browser.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Figtree:wght@400..700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b0d1a;--panel:#151933;--ink:#e8e6f5;--mute:#9a97b8;--acc:#c9a8ff;--line:#2c3160}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(circle at 50% 0,#1c1f45,var(--bg) 60%);color:var(--ink);min-height:100vh}
@@ -29,10 +30,47 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;b
 .medidor{height:12px;border-radius:6px;background:#0e1128;overflow:hidden;margin:6px 0}.medidor div{height:100%;background:linear-gradient(90deg,#ff6b5b,#f5d76e,#8bd17c)}
 .ev{border-left:3px solid var(--acc);padding:4px 10px;margin:8px 0}.ev small{color:var(--mute)}
 .note{font-size:12px;color:var(--mute);margin-top:10px}
+
+/* ===== Identidad Proyecto Ja "A": sticker (la rueda queda como cielo de noche sobre tinta) ===== */
+:root{--bg:#FFF4DD;--panel:#FFFFFF;--ink:#1E2A3A;--mute:#55627A;--acc:#1E2A3A;--line:#1E2A3A;--ambar:#FFB627;--coral:#FF6B4A;--menta:#7BD8B0;--lila:#B9A7F2;--calido:#FFE9B8}
+body{font-family:Figtree,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{font-family:"Bricolage Grotesque",Figtree,sans-serif;letter-spacing:-.025em}
+header{padding:28px 24px 20px;text-align:left;max-width:1200px;margin:auto}
+h1{font-weight:800;font-size:clamp(30px,5vw,48px);line-height:1.05}
+header p{font-size:17px}
+.marca{display:inline-flex;align-items:center;gap:6px;font:700 11px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:#1E2A3A;background:var(--ambar);border:2px solid #1E2A3A;border-radius:999px;padding:3px 11px;margin-bottom:12px;text-decoration:none}
+.marca i{font-style:normal;color:var(--coral);display:inline-block;animation:tilde 2.4s ease-in-out infinite}
+@keyframes tilde{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg) translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){.marca i{animation:none}}
+.card{border:3px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);background:#fff}
+input,select{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:12px}
+button{background:var(--ambar);color:var(--ink);border:3px solid var(--ink);border-radius:999px;font-weight:700;box-shadow:3px 3px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+button:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.tabs button{background:#fff;color:var(--ink);border:3px solid var(--ink)}
+.tabs button.on{background:var(--ambar);color:var(--ink)}
+#sug,#sug2{background:#fff;border:2px solid var(--ink)}#sug div:hover,#sug2 div:hover{background:var(--calido)}
+#info{color:var(--ink);font-weight:600}
+td,th{border-bottom:2px solid color-mix(in srgb,#1E2A3A 18%,transparent)}
+#interp details{border-bottom:2px solid color-mix(in srgb,#1E2A3A 18%,transparent)}
+#interp p,.pan p{color:#33415A}#interp h3,.pan h3{color:var(--ink)}
+.medidor{background:var(--calido);border:2px solid var(--ink)}
+.ev{border-left:5px solid var(--coral)}
+.slider{color:var(--mute)}
+#tabla [style*="color"],#interp summary [style*="color"]{color:#1E2A3A!important}
+#interp [style*="color"],.pan [style*="color"]{filter:brightness(.6) saturate(1.4)}
+#interp summary [style*="color"]{filter:none}
+/* la rueda: cielo de noche */
+.card:has(#vis){background:#1E2A3A;color:#FFF4DD}
+.card:has(#vis) .note,.card:has(#vis) .slider{color:#B9C2D3}
+.card:has(#vis) .tabs button{background:#2C3B52;color:#FFF4DD;border-color:#FFF4DD;box-shadow:3px 3px 0 #000}
+.card:has(#vis) .tabs button.on{background:var(--ambar);color:#1E2A3A}
+.card:has(#vis) .slider button{background:var(--ambar);color:#1E2A3A;border-color:#FFF4DD;box-shadow:3px 3px 0 #000}
+.card:has(#vis) .slider input{accent-color:var(--ambar)}
 </style>
 </head>
 <body>
-<header><h1>✦ Carta Astral Interactiva</h1><p>Mira dónde estaban los planetas el día y la hora en que naciste</p></header>
+<header><a class="marca" href="https://japortafolio.com/apps/carta-astral/">Proyecto Ja <i>~</i></a><h1>✦ Carta Astral Interactiva</h1><p>Mira dónde estaban los planetas el día y la hora en que naciste</p></header>
 <main>
 <section class="card">
   <label>Nombre</label><input id="nombre" placeholder="Tu nombre">
